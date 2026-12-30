@@ -13,7 +13,7 @@ How each segment entered the estimate is kept apart in the comparison: speeds us
 consistency check of the static estimate in a dynamic model); local streets were left out of the estimate, so
 their comparison is the closest thing to out-of-sample this snapshot offers.
 
-Writes <od-dir>/sim/: trips.xml, edgedata.xml, segments.csv (İBB vs simulated speed per segment) and
+Writes <od-dir>/sim/ (sim-micro/ with --micro): trips.xml, edgedata.xml, segments.csv (İBB vs simulated speed per segment) and
 comparison.json, and prints the summary.
 """
 
@@ -59,7 +59,7 @@ def main() -> None:
     od_dir = (args.od_dir or max((ROOT / "data" / "od" / args.area).glob("*/od.xml")).parent).resolve()
     sumo_dir = ROOT / "data" / "sumo" / args.area
     net_path = sumo_dir / f"{args.area}.net.xml.gz"
-    out = od_dir / "sim"
+    out = od_dir / ("sim-micro" if args.micro else "sim")
     out.mkdir(exist_ok=True)
     home = Path(sumo.SUMO_HOME)
     end, begin = args.minutes * 60, args.warmup * 60

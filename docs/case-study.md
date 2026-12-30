@@ -20,7 +20,7 @@ These are the users the system was designed for. **No use by an institution is o
 |---|---|
 | At free flow, a speed is compatible with any flow from zero to capacity | Speeds enter the model as one-sided bounds, never as invented counts |
 | İBB does not state whether a counter covers one direction or both | A sensor audit ranks which counters to ask about; the estimate is not presented as calibrated |
-| İBB's feed does not allow cross-origin requests | A server has to fetch it: a scheduled copy on GitHub Pages, or a proxy in [`deploy/`](../deploy) |
+| İBB's feed does not allow cross-origin requests | A server has to fetch it. GitHub's machines get no answer from İBB, so the public site has no live traffic; the proxy in [`deploy/`](../deploy) is for a server that İBB answers |
 | Reviewers cannot be asked to download and build a city | The compiled city and a frozen data snapshot are in the repository; `npm run reproduce` needs no downloads |
 
 ## Decisions
@@ -53,6 +53,8 @@ Numbers from [`expected.json`](../data/snapshot/koridor/expected.json) and the t
 2. Rerun the estimate with the confirmed counters. Continue only if the held-out share improves clearly.
 3. Repeat the shadow simulation with several random seeds and a "re-routing only" policy, to separate the two effects.
 4. Agree with one planner on one decision to support, and on the held-out error at which the tool may be used for it.
+
+The same demand now also runs mesoscopically and microscopically on the whole corridor. Neither reproduces İBB's speeds yet ([comparison, in Turkish](../tools/sumo/README.md#mezo-ve-mikro-aynı-taleple-30-aralık-2026)).
 
 ## Not known yet
 
