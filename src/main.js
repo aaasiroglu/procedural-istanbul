@@ -26,6 +26,7 @@ import { H3UberGridLayer } from './world/h3UberGrid.js';
 import { OdFlowArcsLayer } from './world/odFlowArcsLayer.js';
 import { HexOdAnalyticsDrawer } from './world/hexOdAnalyticsDrawer.js';
 import { RecommendationsPanel } from './world/recommendationsPanel.js';
+import { ageLabel, feedAgeMinutes } from './shared/feed.js';
 import { installWelcomeGuide } from './world/welcomeGuide.js';
 
 function createLandmarkTag(text, subtext) {
@@ -181,9 +182,9 @@ landmarksGroup.visible = false;
 const liveTraffic = { enabled: params.get('liveTraffic') !== '0', status: 'bağlanıyor' };
 const trafficLegend = document.getElementById('traffic-legend');
 trafficLegend.hidden = !liveTraffic.enabled;
-let trafficPoll, ibbSegments;
+let trafficPoll, ibbSegments, lastFeedDate = null;
 // İBB's feed through the dev server's proxy (npm run dev); where there is none (the published site: İBB does not
-// allow cross-origin requests), the copy that the site's hourly build fetched beside the page (data/ibb/*.json).
+// allow cross-origin requests), the copy that the site's scheduled build fetched beside the page (data/ibb/*.json).
 let ibbSource = 'proxy';
 const IBB = {
   index: ['/api/ibb-traffic-index', 'data/ibb/traffic-index.json'],
@@ -216,24 +217,18 @@ const refreshLiveTraffic = async () => {
     }
     traffic.setLiveTrafficIndex(Number(index.TI));
     const { matched, closed } = traffic.updateLiveSegmentSpeeds(segmentData.Data);
-    const timestamp = new Date(segmentData.Date);
+    lastFeedDate = segmentData.Date;
     const estimate = traffic.estimateLocalVehicleCount(controls.target);
-    liveTraffic.status = `İndeks ${index.TI} · ${matched} yol · ${closed} kapalı · ≈${estimate} araç · ${timestamp.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
-    const at = timestamp.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-    if (ibbSource === 'static') liveTraffic.status += ' (saatlik kopya)';
-    geoTwinUI?.updateLiveStatus(`Sıkışıklık %${index.TI} · ${matched} yol · ${closed} kapalı · ${ibbSource === 'static' ? `${at} kaydı` : at}`);
+    // (the published site shows a copy that can be hours old: always say how old)
+    const age = ageLabel(feedAgeMinutes(lastFeedDate)), copy = ibbSource === 'static' ? ' (kopya)' : '';
+    liveTraffic.status = `İndeks ${index.TI} · ${matched} yol · ${closed} kapalı · ≈${estimate} araç · ${age}${copy}`;
+    geoTwinUI?.updateLiveStatus(`Sıkışıklık %${index.TI} · ${matched} yol · ${closed} kapalı · ${age}${copy}`);
   } catch (error) {
-    // Robust offline fallback: calculate realistic diurnal traffic index for Istanbul based on time of day
-    const h = clockTime.hour;
-    const diurnalTI = Math.round(
-      h >= 7 && h <= 9.5 ? 78 + 12 * Math.sin((h - 7) * Math.PI / 2.5) :
-      h >= 16.5 && h <= 19.5 ? 84 + 10 * Math.sin((h - 16.5) * Math.PI / 3) :
-      h >= 10 && h <= 16 ? 56 + 8 * Math.sin((h - 10) * Math.PI / 6) :
-      h >= 22 || h <= 5 ? 18 + 6 * Math.sin(h) : 45
-    );
-    traffic.setLiveTrafficIndex(diurnalTI);
-    liveTraffic.status = `OSM Simülasyonu · %${diurnalTI} İndeks (${clockTime.label()})`;
-    geoTwinUI?.updateLiveStatus(`OSM Simülasyonu · %${diurnalTI} İndeks (${clockTime.label()})`);
+    // No data is shown as no data. Colours from an earlier success stay, with their age; nothing is made up.
+    console.warn('İBB live traffic unavailable:', error.message);
+    const text = lastFeedDate ? `İBB'ye ulaşılamıyor · son veri ${ageLabel(feedAgeMinutes(lastFeedDate))}` : 'İBB verisi alınamadı · araçlar yalnızca görsel';
+    liveTraffic.status = text;
+    geoTwinUI?.updateLiveStatus(text);
   }
 };
 if (liveTraffic.enabled) {

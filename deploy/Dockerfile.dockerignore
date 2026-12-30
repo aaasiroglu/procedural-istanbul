@@ -1,0 +1,4 @@
+*
+!deploy/nginx.conf.template
+!docs
+docs/app/data/ibb

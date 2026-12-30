@@ -15,7 +15,7 @@ Large data (OSM extracts, İBB downloads, SUMO networks, estimates) lives under 
 ## Before you open a pull request
 
 ```bash
-npm test          # 3D data pipeline
+npm test          # 3D data pipeline and İBB feed check
 npm run test:od   # inverse O-D estimator (34 checks on a synthetic city)
 npm run build     # the client still bundles
 npm run reproduce # if you touched tools/od or tools/sumo: the reference estimate still comes out the same

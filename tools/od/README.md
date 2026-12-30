@@ -3,7 +3,7 @@
 Canlı İBB hızlarından koridorun saatlik araç O-D matrisini tahmin eder. Yöntemin ayrıntıları `odme.py` başındaki açıklamada. Kısaca: hızlar sansürlü gözlem (alt/üst sınır) olarak girer, prior göreli belirsizlikle düzenlileştirilir, rota seçimi bilevel döngüyle güncellenir ve her O-D çifti için standart hata ile veri payı raporlanır.
 
 ```bash
-npm run test:od                                   # sentetik şehirde 25 kontrol
+npm run test:od                                   # sentetik şehirde 34 kontrol
 npm run od:corridor -- --area=koridor             # canlı hızlarla gerçek koridor tahmini
 npm run od:corridor -- --area=koridor --speeds data/archive/ibb/segment_speeds/date=…/HHMMSS.parquet --counts sayimlar.csv
 ```
@@ -38,7 +38,7 @@ npm run od:corridor -- --area=koridor --speeds data/archive/ibb/segment_speeds/d
 Bu tahmin bir başlangıç noktasıdır ve aşağıdaki sınırlar sonuçlarla birlikte okunmalıdır.
 
 - **Talep düzeyi.** Tüm matrisin düzeyi ayrı bir küresel çarpanla (log-normal, sd 0.5) taşınır. `summary.json` → `level_of_demand` bu çarpanı, %95 aralığını ve **veri payını** (profil eğriliği ile prior genişliğinin oranı) yazar. Veri payı 0.8'in altındaysa düzey sabitlenmiş sayılmaz. Sentetik testte tek bir köprü benzeri kesit sayımı, zon çarpanları yokken düzeyin %94'ünü belirliyor; zon çarpanları serbestken (koridor ayarı) yalnızca %53'ünü, çünkü sayım, kestiği zonların büyütülmesiyle de karşılanabiliyor. Düzeyi gerçekten sabitlemek için birbirinden bağımsız zonları kesen birden çok sayım gerekir (köprü iki yön ayrı, O-1 ve O-2 kesitleri).
-- **Hold-out GEH yok.** Sayım olmadan çapraz doğrulama yapılamaz. Doğrulama, sayımlar eklendiğinde `cross_validate` ile yapılacak.
+- **Hold-out GEH bu ilk tahminde yok.** Sayım olmadan çapraz doğrulama yapılamaz. Sayımlarla yapılan doğrulama aşağıdaki bölümlerde.
 - **Köprü akımları kontrol edilmedi.** Mertebe makul, ancak KGM saatlik sayımlarıyla karşılaştırılmadı.
 - **Statik atamanın sınırı.** Dönüş yasakları ve kuyruk yayılımı yok. Bunları SUMO rotalama ve simülasyonu ele alacak.
 - **Bilevel döngü tam yakınsamadı.** 8 turdan sonra O-D değişimi hâlâ %1. `--rounds` artırılabilir.
