@@ -19,7 +19,7 @@
 
 3D motor, Yong Su'nun [Tokyo](https://github.com/jeantimex/tokyo) projesinden (MIT) türetilmiştir. İstanbul verisi, ulaşım modeli ve analitik katman bu repoda geliştirilmektedir.
 
-**Live 3D twin:** https://aaasiroglu.github.io/procedural-istanbul/app/ · **Project site:** https://aaasiroglu.github.io/procedural-istanbul/ · **Technical report (TR, PDF):** [docs/rapor/teknik_rapor.pdf](docs/rapor/teknik_rapor.pdf)
+**Canlı 3D ikiz:** https://aaasiroglu.github.io/procedural-istanbul/app/ · **Proje sitesi:** https://aaasiroglu.github.io/procedural-istanbul/ · **Teknik rapor (PDF):** [docs/rapor/teknik_rapor.pdf](docs/rapor/teknik_rapor.pdf) · **Vaka çalışması:** [docs/case-study.md](docs/case-study.md#türkçe-özet) · **İşletme:** [docs/operations.md](docs/operations.md)
 
 ## Mimari
 
@@ -52,7 +52,7 @@ Projenin araştırma katkısı, **hız verisinden talep (O-D) matrisi çıkarma*
 | **Çok kaynaklı çapalar** | Köprü geçiş sayıları (kesin), İstanbulkart saatlik binişleri (mod payı) ve İBB hızları (sansürlü) aynı tahmine girer. Çapalar link yerine doğrudan O-D toplamlarını kısıtlar (`od_sum`). İstanbulkart çapası yalnızca kaba bir makullük kontrolü: biniş/otomobil oranı varsayım olduğu için sayımları doğrulamıyor, sadece aynı büyüklükte olduklarını gösteriyor. | ✅ `tools/od/anchors.py` |
 | **Simülasyondan gerçeğe ters çözücü** | SUMO ile üretilen binlerce (O-D → hız) örneğiyle eğitilen bir sinir ağı, canlı hızdan O-D'yi anlık tahmin eder. Yukarıdaki tahminci bu ağın referansı ve denetçisi olur. İlk sürüm statik atama örnekleriyle eğitildi ve denetçi onu reddetti (simülasyon-gerçek farkı); SUMO örnekleri sırada. | İlk sürüm `tools/od/neural_inverse.py` |
 | **Gölge simülasyon** | Kaza veya kapanma anında SUMO durumu çatallanır ve birkaç müdahale politikası gerçek zamandan hızlı koşturulup karşılaştırılır. Kararı simülasyon verir, dil modeli yalnızca sonucu anlatır. İlk sınamada TEM kapanmasında anında bilgilendirme, habersiz duruma göre 735 araç daha geçirdi (dört koşu ~9 dakikada). | ✅ İlk sürüm `tools/sumo/shadow.py` |
-| **Talep düzeyinin tanımlanabilirliği** | Tüm matrisin düzeyi ayrı bir çarpanla taşınır; profil eğriliğinden sayımların düzeyi gerçekten sabitleyip sabitlemediği ölçülür. Gerçek koridorda 23 sayım düzeyi sabitliyor (veri payı 0.81) ve prior'ın toplam talebi neredeyse iki kat yüksek gösterdiğini ortaya koyuyor (117.9 bin → 61.6 bin araç/sa). | ✅ |
+| **Talep düzeyinin tanımlanabilirliği** | Tüm matrisin düzeyi ayrı bir çarpanla taşınır; profil eğriliğinden sayımların düzeyi gerçekten sabitleyip sabitlemediği ölçülür. Gerçek koridorda 23 sayım düzeyi sabitliyor (veri payı 0.81) ve prior'ın toplam talebi neredeyse iki kat yüksek gösterdiğini ortaya koyuyor (117.9 bin → 63.6 bin araç/sa; teknik rapordaki 61.6 bin, tahmincinin önceki sürümünden). | ✅ |
 
 Gerçek O-D'si bilinen sentetik bir şehirde (`npm run test:od`) linklerin %30'u sayıldı, kalanlarda yalnızca hız kullanıldı. Tahminci, hiç sayılmayan linklerin ortalama akım hatasını prior'a göre **GEH 5.6'dan 2.2'ye** (rotalar biliniyorken) ve **3.8'e** (rotalar da tahmin edilirken) indiriyor. Rotaları prior'a sabitleyen kısa yol GEH 8.0 veriyor. Gerçek değerlerin %96'sı 2.5 standart hata içinde kalıyor. Tek tek O-D hücrelerindeki kazanç ise küçük ve bu açıkça raporlanıyor: 36 sayımla 90 O-D çifti tam belirlenemez.
 
@@ -61,7 +61,7 @@ Gerçek O-D'si bilinen sentetik bir şehirde (`npm run test:od`) linklerin %30'u
 | Katman | Durum |
 |---|---|
 | 3D şehir (yollar, binalar, arazi, atmosfer) | Çalışıyor. Bina yükseklikleri OSM'den, etiket yoksa varsayılan kat sayısından geliyor |
-| İBB canlı hız akışı | Çalışıyor (yalnızca `npm run dev` proxy'siyle) |
+| İBB canlı hız akışı | ✅ `npm run dev` ve [`deploy/`](deploy) kapsayıcısında canlı; yayındaki sitede zamanlanmış derlemenin aldığı, genellikle birkaç saatlik kopya. Veri yayımlanmadan önce denetlenir ve yaşı ekranda yazar |
 | İBB hız arşivi | ✅ 5 dakikada bir Parquet (`npm run archive:ibb`) |
 | SUMO ağı | ✅ OSM'den koridor ağı; köprü, metrobüs ayrık şeridi, 293 sinyalli kavşak; İBB segmentlerinin %95.5'i kenarlara eşlendi ([tools/sumo](tools/sumo/README.md)) |
 | Ters O-D tahmini | ✅ Canlı İBB hızlarından koridorun ilk O-D tahmini (75 H3 zonu ve 20 geçit, SUMO `od2trips` çıktısı). İBB sayımlarıyla talep düzeyi sabitlendi (×0.30, veri payı 0.81); dışarıda bırakılan GEH < 5 oranı %8.7, dağılım hâlâ zayıf ([tools/od](tools/od/README.md)) |
@@ -119,7 +119,7 @@ Genişletilmiş koridor eskisinin yaklaşık altı katı büyüklükte. Derleme 
 
 ```bash
 npm run archive:ibb                         # İBB canlı hızlarını data/archive/ibb altına arşivler
-npm test                                    # 3D veri hattı testleri
+npm test                                    # 3D veri hattı ve İBB akış denetimi testleri
 npm run test:od                             # ters O-D testleri
 npm run reproduce                           # referans tahmin, anlık görüntüden
 ```
@@ -134,13 +134,15 @@ tools/pipeline          OSM / İBB / DEM → 3D karolar
 tools/archive           İBB canlı veri arşivi (Python)
 tools/od                Ters O-D tahmini, UE ataması, çapalar, sinir ağı (Python)
 tools/sumo              SUMO ağı, İBB eşlemesi, dinamik koşu, gölge simülasyon (Python)
+tools/ops               İBB canlı akışının yayın öncesi denetimi
+deploy                  Canlı İBB vekiliyle kapsayıcı (nginx)
 data/snapshot           Referans tahminin dondurulmuş girdileri (npm run reproduce)
 docs/rapor              Teknik rapor (PDF)
 ```
 
 ## Lisans ve kaynaklar
 
-Kod MIT lisanslıdır (© 2026 Yong Su ve katkıcılar). Kullanılan veri ve varlıklar:
+Kod [MIT](LICENSE) lisanslıdır: © 2026 Abdurrahim Arif Aşıroğlu (İstanbul veri hattı, ulaşım modeli, analitik, uygulama) ve © 2026 Yong Su (özgün 3D motor). Kullanılan veri ve varlıklar:
 
 - Yol ve bina verisi: © OpenStreetMap katkıcıları (ODbL)
 - Trafik verisi: © İBB Açık Veri ve UYM

@@ -1,8 +1,10 @@
 name: site
 
 # Publishes docs/ (the project site, the technical report and the 3D twin in docs/app) to GitHub Pages.
-# Every hour it also fetches İBB's live traffic feed on the server (the browser cannot: İBB does not allow
-# cross-origin requests) and puts the copy beside the twin, so the published twin shows traffic at most an hour old.
+# It also fetches İBB's live traffic feed on the server (the browser cannot: İBB does not allow
+# cross-origin requests) and puts a copy beside the twin if it passes tools/ops/check_feed.mjs.
+# The schedule asks for every hour, but GitHub delays and drops scheduled runs: from 27 October to 30 December 2026 the
+# median gap was 4.8 hours. The twin therefore shows the age of its data. For minute-level data, see docs/operations.md.
 # One-time setup: repository Settings → Pages → Source: "GitHub Actions".
 on:
   push:
@@ -24,23 +26,39 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    outputs:
+      feed: ${{ steps.feed.outcome }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: İBB live traffic copy for the twin
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download İBB's live traffic
         run: |
-          mkdir -p docs/app/data/ibb
+          mkdir -p "$RUNNER_TEMP/ibb" && cd "$RUNNER_TEMP/ibb"
           base=https://tkmservices.ibb.gov.tr/web/api/TrafficData
-          curl -sf --retry 3 --max-time 120 -o docs/app/data/ibb/traffic-index.json $base/v1/TrafficIndex_Sc1_Cont
-          curl -sf --retry 3 --max-time 120 -o docs/app/data/ibb/segment-data.json $base/v4/SegmentData
-          curl -sf --retry 3 --max-time 120 -o docs/app/data/ibb/segments.json $base/v3/Segments/0
-          ls -la docs/app/data/ibb
-        continue-on-error: true   # (if İBB is down, the twin is published without live colours rather than not at all)
+          curl -sSf --retry 3 --max-time 120 -o traffic-index.json $base/v1/TrafficIndex_Sc1_Cont || true
+          curl -sSf --retry 3 --max-time 120 -o segment-data.json $base/v4/SegmentData || true
+          curl -sSf --retry 3 --max-time 120 -o segments.json $base/v3/Segments/0 || true
+      - name: Check the copy, and publish it only if it is usable
+        id: feed
+        run: node tools/ops/check_feed.mjs "$RUNNER_TEMP/ibb" --publish docs/app/data/ibb | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash   # (with pipefail, so the check's exit code counts)
+        continue-on-error: true   # (without İBB, the twin is published and says that it has no live data)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # The site is up either way; this job turns the run red when İBB's feed was unusable, so that somebody is told.
+  # What to do then: docs/operations.md
+  feed-health:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.deploy.outputs.feed }}" = success

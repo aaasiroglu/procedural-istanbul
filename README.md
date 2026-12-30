@@ -4,7 +4,7 @@
 
 **An open traffic digital twin of Istanbul that runs in the browser, and a traffic model that reads demand from road speeds.**
 
-[**Live 3D twin**](https://aaasiroglu.github.io/procedural-istanbul/app/) · [**Project site**](https://aaasiroglu.github.io/procedural-istanbul/) · [Technical report (TR)](docs/rapor/teknik_rapor.pdf) · [Türkçe](README.tr.md)
+[**Live 3D twin**](https://aaasiroglu.github.io/procedural-istanbul/app/) · [**Project site**](https://aaasiroglu.github.io/procedural-istanbul/) · [Case study](docs/case-study.md) · [Operations](docs/operations.md) · [Technical report (TR)](docs/rapor/teknik_rapor.pdf) · [Türkçe](README.tr.md)
 
 [![tests](https://github.com/aaasiroglu/procedural-istanbul/actions/workflows/ci.yml/badge.svg)](https://github.com/aaasiroglu/procedural-istanbul/actions/workflows/ci.yml)
 [![site](https://github.com/aaasiroglu/procedural-istanbul/actions/workflows/pages.yml/badge.svg)](https://aaasiroglu.github.io/procedural-istanbul/)
@@ -33,8 +33,9 @@ The 3D engine is derived from Yong Su's [Tokyo](https://github.com/jeantimex/tok
 
 | | |
 |---|---|
-| **No install** | Open the [live 3D twin](https://aaasiroglu.github.io/procedural-istanbul/app/). İBB's traffic feed is refreshed every hour by the site's build. Use **Recommendations** and **O-D zones** in the top bar. |
+| **No install** | Open the [live 3D twin](https://aaasiroglu.github.io/procedural-istanbul/app/). İBB's traffic is a copy taken at each scheduled build, usually a few hours old; the top bar shows its age. Use **Recommendations** and **O-D zones** in the top bar. |
 | **Run the published build locally** | `npx serve docs` → http://localhost:3000/app/ (the compiled city is committed under `docs/app`) |
+| **Run it on your own server** | `docker build -f deploy/Dockerfile -t procedural-istanbul .` then `docker run -p 8080:80 procedural-istanbul`: the same twin with İBB's feed live through a proxy ([operations](docs/operations.md)) |
 | **Reproduce the O-D estimate** | `npm run reproduce`: the reference estimate from the committed data snapshot, checked against its expected numbers (Python + uv, about 5 minutes, no downloads) |
 | **Develop the client** | see [Quick start](#quick-start) |
 
@@ -49,6 +50,7 @@ The 3D engine is derived from Yong Su's [Tokyo](https://github.com/jeantimex/tok
 | Real-corridor estimate | Zones (H3 + gateways), land-use prior, İBB counts, İstanbulkart anchor | [`tools/od`](tools/od/README.md) |
 | Shadow simulation | Saves SUMO's state at an incident and races response policies faster than real time | [`tools/sumo/shadow.py`](tools/sumo/shadow.py) |
 | App data export | Estimate → zones, O-D pairs, bottlenecks, recommendations for the client | [`tools/report/export_app_data.py`](tools/report/export_app_data.py) |
+| Operations | Check of İBB's feed before each publication, container with a live proxy | [`tools/ops`](tools/ops), [`deploy/`](deploy) |
 | Live data archive | İBB speeds every 5 minutes as Parquet | [`tools/archive`](tools/archive/README.md) |
 
 ```mermaid
@@ -105,13 +107,13 @@ Every command, with counts and anchors, is listed in [the technical report, appe
 ## Tests
 
 ```bash
-npm test          # 3D data pipeline (compiled-tile checks are skipped when no tiles are present)
+npm test          # 3D data pipeline and İBB feed check (compiled-tile checks are skipped when no tiles are present)
 npm run test:od   # inverse O-D estimator on a synthetic city with a known answer (34 checks)
 npm run build     # client bundle
 npm run reproduce # reference O-D estimate from the snapshot, within tolerance of expected.json
 ```
 
-CI runs all four on every push ([`ci.yml`](.github/workflows/ci.yml)). [`pages.yml`](.github/workflows/pages.yml) publishes `docs/` hourly with a fresh İBB snapshot.
+CI runs all four on every push ([`ci.yml`](.github/workflows/ci.yml)). [`pages.yml`](.github/workflows/pages.yml) publishes `docs/` on a schedule with a checked copy of İBB's feed; its `feed-health` job fails when the feed was unusable.
 
 ## Results so far, honestly
 
@@ -131,8 +133,11 @@ tools/sumo              SUMO network, İBB matching, dynamic runs, shadow simula
 tools/od                inverse O-D estimate, UE assignment, anchors, sensor audit, neural solver (Python)
 tools/report            figures and the app's data export (Python)
 tools/archive           İBB live data archive (Python)
+tools/ops               check of İBB's live feed before publication (Node.js)
+deploy/                 container: the site with a live İBB proxy (nginx)
 data/snapshot           frozen inputs of the reference estimate (npm run reproduce)
-docs/                   project site (GitHub Pages), docs/app = published 3D build, technical report
+docs/                   project site (GitHub Pages), docs/app = published 3D build, technical report,
+                        case study, operations
 ```
 
 ## Contributing
