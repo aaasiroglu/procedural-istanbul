@@ -6,12 +6,20 @@ How the published twin runs, how to run it on your own server, and what to do wh
 
 | | GitHub Pages (today) | Your own server ([`deploy/`](../deploy)) |
 |---|---|---|
-| İBB traffic | A copy taken at each scheduled build | Live through a proxy, at most one request a minute per endpoint |
-| Age of the data | Usually hours: the median gap between builds was 4.8 h, the longest 33.7 h (27 October – 30 December 2026) | Minutes |
+| İBB traffic | None so far: İBB does not answer GitHub's machines | Live through a proxy, at most one request a minute per endpoint |
+| Age of the data | No data | Minutes |
 | When İBB is down | The site is published without live colours and says so | The last copy is served, with its age |
 | Cost and care | None, and no guarantee | A small server; TLS and access control are yours to add |
 
-The workflow asks for a build every hour. GitHub [delays or drops scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) under load, so the schedule is a wish, not a promise. The top bar of the twin always shows the age of the data.
+**Why the public site has no live traffic.** The first request to İBB timed out in all 299 workflow runs checked, from 27 October to 30 December 2026. Nobody noticed, because the step was allowed to fail and the page showed an index calculated from the time of day. The page now says that there is no data. The likely cause is that İBB does not accept connections from GitHub's network; İBB has not confirmed it.
+
+Ways to get live traffic on a public page:
+
+1. Run the container below on a server in Turkey, or any other that İBB answers.
+2. Run the *site* workflow on a [self-hosted runner](https://docs.github.com/en/actions/concepts/runners/self-hosted-runners) on such a computer. GitHub advises against self-hosted runners for public repositories, because a pull request can run code on them.
+3. Ask İBB to allow it.
+
+The workflow still makes one attempt a day, to notice if İBB starts to answer.
 
 ### Your own server
 
@@ -36,14 +44,13 @@ The verdict is published as `app/data/ibb/status.json`, and appears in the run's
 
 | You see | Likely cause | Do this |
 |---|---|---|
-| The `feed-health` job is red, the site is up | İBB was down, or changed its format | Read the errors in the run's summary. "missing (download failed)": wait for the next run. Row or field errors in two runs in a row: open the endpoint, compare its fields with the table below, adapt `feed.js` and `src/main.js` |
+| The run warns "No İBB data" | "missing (download failed)" in the summary: İBB did not answer, the normal case on GitHub today. Row or field errors: İBB changed its format | For the first, see above. Row or field errors in two runs in a row: open the endpoint, compare its fields with the table below, adapt `feed.js` and `src/main.js` |
 | The twin says "İBB verisi alınamadı" | No usable copy was published | As above. The 3D city and the O-D panels do not depend on the feed |
-| The twin shows data that is many hours old | GitHub skipped scheduled runs | Actions → *site* → *Run workflow* |
 | The `deploy` job fails at "deploy-pages" | GitHub Pages itself; 11 runs up to 30 December 2026 | Rerun the job. The previous version stays online |
 | `npm run reproduce` says DIFFERENT | The method or a library changed the estimate | Do not update `expected.json` until you can say which number moved and why |
 | A bad version is online | | `git revert` the commit on `main`; the push publishes the previous state |
 
-A scheduled workflow in a public repository is switched off by GitHub after 60 days without repository activity. If the data stops ageing in hours and starts ageing in days, look there first.
+A scheduled workflow in a public repository is switched off by GitHub after 60 days without repository activity.
 
 ## What the feed must contain
 

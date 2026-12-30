@@ -82,6 +82,36 @@ Muhtemel nedenler, kontrol sırasına göre:
 - Talep düzeyini köprü sayımıyla sabitlemek.
 - Daha kısa koşular (30 dk, tek rotalama iş parçacığı).
 
+### Mezo ve mikro, aynı taleple (30 Aralık 2026)
+
+```bash
+npm run reproduce                                                       # referans tahmin
+mkdir -p data/sumo/koridor && cp data/snapshot/koridor/koridor.net.xml.gz data/snapshot/koridor/ibb_edges.csv data/sumo/koridor/
+uv run --group sumo python tools/sumo/run_od.py --od-dir data/od/koridor/reproduce --minutes 40 --warmup 20            # → sim/
+uv run --group sumo python tools/sumo/run_od.py --od-dir data/od/koridor/reproduce --minutes 40 --warmup 20 --micro    # → sim-micro/
+```
+
+Sayımlarla sabitlenmiş talep (63,6 bin araç/sa, 40 dakikada 42.042 araç), tek tohum. Hızlar son 20 dakikadan, İBB'nin 19 Ekim 11:30 hızlarıyla karşılaştırıldı.
+
+| | Mezo | Mikro |
+|---|---|---|
+| Ağa girebilen | 34.233 | 31.436 |
+| Varan | 18.543 (%44) | 9.167 (%22) |
+| Giriş kuyruğunda kalan | 7.808 | 10.605 |
+| Işınlanma | 48, hepsi sıkışma | 509: 333 yol verme, 134 sıkışma, 42 yanlış şerit |
+| Çarpışma | 0 | 0 |
+| Hız medyanı (İBB 22,0 km/sa) | 31,2 | 17,0 |
+| 10 km/sa altındaki segmentler (İBB %4) | %21 | %35 |
+| Tahminde kullanılan segmentlerde MAE | 19,8 km/sa, r = 0,41 | 21,1 km/sa, r = 0,51 |
+| Kullanılmayan segmentlerde MAE | 23,3 km/sa, r = 0,14 | 14,4 km/sa, r = 0,16 |
+| Süre (4 çekirdek, ikisi yan yana başlatıldı) | 6,8 dk, gerçek zamanın 5,9 katı | 25 dk, 1,6 katı |
+
+- **Mikro koşu kavşaklarda takılıyor.** Işınlanmaların üçte ikisi yol verme kilitlenmesinden; duman testinde görülen sorunun aynısı. Mikro sonuç karar için kullanılmamalı.
+- **Hiçbiri İBB hızlarını yeterince vermiyor.** İki düzeyde de segment hatası medyan hız kadar büyük.
+- **Koşu kısa.** 40 dakikada uzun yolculuklar bitmeyebilir, bu yüzden varan araç oranı tek başına kilitlenme ölçüsü değildir.
+
+Sıradaki adım: ışıksız kavşaklarda önceliği ve şerit bağlantılarını düzeltmek, sonra aynı koşuyu birden çok tohumla tekrarlamak.
+
 ## Gölge simülasyon (19 Ekim 2026)
 
 ```bash

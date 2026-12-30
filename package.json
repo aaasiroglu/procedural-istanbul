@@ -2,7 +2,7 @@
   "name": "procedural-istanbul",
   "version": "0.1.0",
   "private": true,
-  "description": "An open traffic digital twin of Istanbul in the browser, with a model that estimates travel demand from road speeds",
+  "description": "Traffic digital twin and analysis engine for Istanbul: O-D estimation from road speeds, macro, meso and microscopic simulation, 3D city in the browser",
   "author": "Abdurrahim Arif Aşıroğlu <aaasiroglu@outlook.com>",
   "homepage": "https://aaasiroglu.github.io/procedural-istanbul/",
   "repository": {

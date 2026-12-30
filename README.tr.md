@@ -2,7 +2,7 @@
 
 # Procedural Istanbul
 
-**Gerçek veriyle beslenen, tarayıcıda çalışan İstanbul trafik dijital ikizi**
+**İstanbul için trafik dijital ikizi ve analiz motoru: hızlardan O-D matrisi tahmini, makro, mezo ve mikro simülasyon, tarayıcıda 3D şehir**
 <br>[English](README.md) · **Türkçe**
 
 ![Three.js](https://img.shields.io/badge/Three.js-r186-000?logo=three.js)
@@ -15,7 +15,18 @@
 
 </div>
 
-**Maslak – Levent – Mecidiyeköy – Çağlayan – Beşiktaş – 15 Temmuz Köprüsü** koridorunun tarayıcıda çalışan 3D dijital ikizi. Amaç, koridordaki trafiği gerçek veriyle simüle etmek, literatüre dayalı olarak sınıflandırmak ve iki ayrı kitleye öneri üretmek: **sürücü/yolcu** ile **belediye/trafik uzmanı**.
+**Maslak – Levent – Mecidiyeköy – Çağlayan – Beşiktaş – 15 Temmuz Köprüsü** koridorunun trafik dijital ikizi ve analiz motoru. İBB'nin yayımladığı hızlardan O-D matrisini tahmin eder, bu talebi üç ayrıntı düzeyinde simüle eder ve sonucu tarayıcıdaki 3D şehirde gösterir. İki kitle için öneri üretir: **sürücü/yolcu** ile **belediye/trafik uzmanı**.
+
+## Analiz motoru
+
+| Düzey | Model | Ne için | Durum |
+|---|---|---|---|
+| **Talep** | 95 zonlu O-D matrisi; tek taraflı hız sınırları, sayımlar ve İstanbulkart çapası ([`odme.py`](tools/od/odme.py)) | Kim nereden nereye gidiyor | Toplam 23 sayaçla sabitlendi; zonlar arası dağılım hâlâ zayıf |
+| **Makro** | Statik kullanıcı dengesi ataması, BPR gecikmesi, Frank–Wolfe ([`assignment.py`](tools/od/assignment.py)) | Bir saatlik link akımları ve darboğazlar | Her tahminde kullanılıyor |
+| **Mezo** | SUMO, yol kesimi başına kuyruk, yeniden rotalama ([`run_od.py`](tools/sumo/run_od.py), [`shadow.py`](tools/sumo/shadow.py)) | Tıkanıklığın zamanla gelişimi, kaza müdahalelerinin karşılaştırılması | Koridorun tamamında, gerçek zamandan yaklaşık 6 kat hızlı çalışıyor. Kuyruklar gerçektekinden uzun |
+| **Mikro** | SUMO, her araç için takip ve şerit değiştirme (`run_od.py --micro`) | Kavşak ve şerit davranışı | Koridorun tamamında ilk koşu, gerçek zamandan 1,6 kat hızlı. Işıksız kavşaklar kilitleniyor; henüz karar için kullanılamaz |
+
+Düzeyler aynı yol ağını ve aynı O-D matrisini kullanır, bu yüzden sonuçları karşılaştırılabilir. Hiçbiri henüz sinyal ya da şerit tasarımı için kalibre değil.
 
 3D motor, Yong Su'nun [Tokyo](https://github.com/jeantimex/tokyo) projesinden (MIT) türetilmiştir. İstanbul verisi, ulaşım modeli ve analitik katman bu repoda geliştirilmektedir.
 
@@ -61,7 +72,7 @@ Gerçek O-D'si bilinen sentetik bir şehirde (`npm run test:od`) linklerin %30'u
 | Katman | Durum |
 |---|---|
 | 3D şehir (yollar, binalar, arazi, atmosfer) | Çalışıyor. Bina yükseklikleri OSM'den, etiket yoksa varsayılan kat sayısından geliyor |
-| İBB canlı hız akışı | ✅ `npm run dev` ve [`deploy/`](deploy) kapsayıcısında canlı; yayındaki sitede zamanlanmış derlemenin aldığı, genellikle birkaç saatlik kopya. Veri yayımlanmadan önce denetlenir ve yaşı ekranda yazar |
+| İBB canlı hız akışı | ✅ `npm run dev` ve [`deploy/`](deploy) kapsayıcısında canlı; yayındaki sitede **yok**: İBB sunucusu GitHub'ın makinelerine yanıt vermiyor ve ekranda bu yazıyor. Alınan veri yayımlanmadan önce denetlenir, yaşı gösterilir |
 | İBB hız arşivi | ✅ 5 dakikada bir Parquet (`npm run archive:ibb`) |
 | SUMO ağı | ✅ OSM'den koridor ağı; köprü, metrobüs ayrık şeridi, 293 sinyalli kavşak; İBB segmentlerinin %95.5'i kenarlara eşlendi ([tools/sumo](tools/sumo/README.md)) |
 | Ters O-D tahmini | ✅ Canlı İBB hızlarından koridorun ilk O-D tahmini (75 H3 zonu ve 20 geçit, SUMO `od2trips` çıktısı). İBB sayımlarıyla talep düzeyi sabitlendi (×0.30, veri payı 0.81); dışarıda bırakılan GEH < 5 oranı %8.7, dağılım hâlâ zayıf ([tools/od](tools/od/README.md)) |
